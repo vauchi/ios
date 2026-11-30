@@ -154,7 +154,7 @@ rustup target add aarch64-apple-ios x86_64-apple-ios aarch64-apple-ios-sim
 | Repository | Description |
 |------------|-------------|
 | [vauchi/core](https://gitlab.com/vauchi/core) | Core Rust library (source of UniFFI bindings) |
-| [vauchi/android](https://gitlab.com/vauchi/android) | Android app (Kotlin/Compose) |
+| [vauchi/android-app](https://gitlab.com/vauchi/android-app) | Android app (Kotlin/Compose) |
 | [vauchi/docs](https://gitlab.com/vauchi/docs) | Documentation |
 | [vauchi/scripts](https://gitlab.com/vauchi/scripts) | Build scripts and workspace tools |
 
