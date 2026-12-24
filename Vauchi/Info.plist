@@ -43,6 +43,8 @@
 	<string>Vauchi uses Bluetooth to exchange contact cards with nearby devices.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Vauchi uses the camera to scan QR codes for contact exchange.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Vauchi adds only the contacts you select to your phone's address book and updates their shared details.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Vauchi uses Face ID to unlock the app and authorize sensitive actions like exporting your backup or restoring your identity.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

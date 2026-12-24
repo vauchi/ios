@@ -115,6 +115,7 @@ targets:
         NSFaceIDUsageDescription: "Vauchi uses Face ID to unlock the app and authorize sensitive actions like exporting your backup or restoring your identity."
         NFCReaderUsageDescription: "Vauchi uses NFC to exchange contact cards with nearby devices."
         NSLocationWhenInUseUsageDescription: "Vauchi can record where you met a contact during an in-person exchange. This is stored privately on your device and never shared."
+        NSContactsUsageDescription: "Vauchi adds only the contacts you select to your phone's address book and updates their shared details."
         # Export-compliance declaration App Store Connect requires at
         # submission. false = the app's encryption qualifies for export
         # exemption (vauchi-core is AGPL / publicly-available crypto), so no
