@@ -17,10 +17,10 @@ settings:
 packages:
   AppleHw:
     url: https://gitlab.com/vauchi/apple-hw.git
-    exactVersion: "0.1.0"
+    exactVersion: "0.2.0"
   Contract:
     url: https://gitlab.com/vauchi/contract.git
-    exactVersion: "0.101.0"
+    exactVersion: "0.105.0"
   AppleDisplay:
     url: https://gitlab.com/vauchi/apple-display.git
     revision: "9a25d5ac8b07d8e1a6e4b34ff7cf9a3d22c557db"

@@ -116,6 +116,7 @@
 		A177B7FD2ED08BFFD03A0F56 /* ScreenshotWalkUITests+Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67B69481786D9E06CC1F32D9 /* ScreenshotWalkUITests+Helpers.swift */; };
 		A20441612CDA08A586DADCC0 /* DirectSendService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A701A0C348B6758EED1D949 /* DirectSendService.swift */; };
 		A4CE7EAD9B655B69E21073D9 /* CoreBottomTabBarLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9E8149A845075065539578 /* CoreBottomTabBarLayoutTests.swift */; };
+		A5A8EB8B93B6313ACBE04F03 /* AddressBookDispatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0DF55CFA0357153390D3188 /* AddressBookDispatchTests.swift */; };
 		A7C3CA22F9270C3FC6DB0659 /* PresentationInputLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831F6B2536F6DF04422FE73A /* PresentationInputLabelTests.swift */; };
 		A9CB83CE45818D2D285B9C50 /* CelebrationFlashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7CEC71CFCF9FD61B1CDBF58 /* CelebrationFlashView.swift */; };
 		AA3F337ED100BA98F8D5B5E3 /* SettingsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A96FE811E67752C2D8F9079E /* SettingsService.swift */; };
@@ -356,6 +357,7 @@
 		ECD88E24B8DCC0782D6CC590 /* AudioOperationSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOperationSlot.swift; sourceTree = "<group>"; };
 		EEB2B575C59DEDEFBA323040 /* AccelerometerProximityServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccelerometerProximityServiceTests.swift; sourceTree = "<group>"; };
 		F0726E87F8B0A43ABC11897A /* MultipartCameraPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultipartCameraPreview.swift; sourceTree = "<group>"; };
+		F0DF55CFA0357153390D3188 /* AddressBookDispatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookDispatchTests.swift; sourceTree = "<group>"; };
 		F5427C4F253C3A904B25AA98 /* TextRoleStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextRoleStyleTests.swift; sourceTree = "<group>"; };
 		F77E69BCF0509A327C33CBEB /* PlatformEdgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformEdgeTests.swift; sourceTree = "<group>"; };
 		FA3662D38A1F3BE583D18676 /* UserPresenceSecretService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserPresenceSecretService.swift; sourceTree = "<group>"; };
@@ -411,6 +413,7 @@
 		0551E4C6C31A1EF46B1DE22E /* CoreUI */ = {
 			isa = PBXGroup;
 			children = (
+				F0DF55CFA0357153390D3188 /* AddressBookDispatchTests.swift */,
 				458ECA778929B29F48389729 /* AvatarFallbackSpecTests.swift */,
 				B9288A1ED8B92F30A45A7805 /* BiometricUnlockDispatchTests.swift */,
 				D3B1A6E355F1E4D70EBD20FF /* BleStopAdvertisingDispatchTests.swift */,
@@ -869,6 +872,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				577D2B590479C4D0D1F65DA3 /* AccelerometerProximityServiceTests.swift in Sources */,
+				A5A8EB8B93B6313ACBE04F03 /* AddressBookDispatchTests.swift in Sources */,
 				5D342EBF7CDCAE87BFF4D111 /* AssociatedDomainsContractTests.swift in Sources */,
 				BD3B8DBD0B91D95891A2AC15 /* AudioLifecycleProbeTests.swift in Sources */,
 				E673718BFB7493576C65FDD9 /* AudioOperationSlotTests.swift in Sources */,
@@ -1393,7 +1397,7 @@
 			repositoryURL = "https://gitlab.com/vauchi/contract.git";
 			requirement = {
 				kind = exactVersion;
-				version = 0.101.0;
+				version = 0.105.0;
 			};
 		};
 		57C2B3EDC052C23E1630E045 /* XCRemoteSwiftPackageReference "apple-display" */ = {
@@ -1409,7 +1413,7 @@
 			repositoryURL = "https://gitlab.com/vauchi/apple-hw.git";
 			requirement = {
 				kind = exactVersion;
-				version = 0.1.0;
+				version = 0.2.0;
 			};
 		};
 		8B834B486889A4518835FD33 /* XCRemoteSwiftPackageReference "vauchi-platform-swift" */ = {
