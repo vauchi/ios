@@ -45,7 +45,9 @@ final class LocationHardwareBridge {
             guard case let .commandClass(variant) = command,
                   variant.upsertAddressBookContact != nil || variant.removeAddressBookContact != nil
             else { return }
-            if hardware.execute(command) { executed += 1 }
+            if hardware.execute(command) {
+                executed += 1
+            }
         }
     }
 }

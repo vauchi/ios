@@ -66,7 +66,11 @@ final class LocationHardwareBridgeTests: XCTestCase {
     func test_address_book_envelope_executes_exact_commands_only() throws {
         let hardware = RecordingHardware()
         let bridge = LocationHardwareBridge(hardware: hardware) { _ in }
-        let json = #"{"commands":[{"LocationRequest":{"timeout_ms":5000}},{"UpsertAddressBookContact":{"contact_id":"c1","display_name":"Böb","fields":[{"field_type":"phone","label":"Mobile","value":"+41 79 000 00 01"}]}},{"RemoveAddressBookContact":{"contact_id":"c1"}}]}"#
+        let json =
+            #"{"commands":[{"LocationRequest":{"timeout_ms":5000}},"# +
+            #"{"UpsertAddressBookContact":{"contact_id":"c1","display_name":"Böb","fields":["# +
+            #"{"field_type":"phone","label":"Mobile","value":"+41 79 000 00 01"}]}},"# +
+            #"{"RemoveAddressBookContact":{"contact_id":"c1"}}]}"#
 
         let executed = try bridge.executeAddressBookCommands(from: Data(json.utf8))
 

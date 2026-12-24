@@ -3,8 +3,8 @@
 
 import CommandContract
 import EventContract
-import XCTest
 @testable import Vauchi
+import XCTest
 
 @MainActor
 final class AddressBookDispatchTests: XCTestCase {
@@ -30,7 +30,10 @@ final class AddressBookDispatchTests: XCTestCase {
     func testPresentationEnvelopeRoutesAddressBookCommandsToHardware() throws {
         let hardware = AddressBookRecordingHardware()
         viewModel.locationHardwareBridge = LocationHardwareBridge(hardware: hardware) { _ in }
-        let json = #"{"commands":[{"UpsertAddressBookContact":{"contact_id":"c1","display_name":"Bob","fields":[{"field_type":"phone","label":"Mobile","value":"+41 79 000 00 01"}]}},{"RemoveAddressBookContact":{"contact_id":"c1"}}]}"#
+        let json =
+            #"{"commands":[{"UpsertAddressBookContact":{"contact_id":"c1","display_name":"Bob","fields":["# +
+            #"{"field_type":"phone","label":"Mobile","value":"+41 79 000 00 01"}]}},"# +
+            #"{"RemoveAddressBookContact":{"contact_id":"c1"}}]}"#
 
         viewModel.receivePresentationEnvelope(json)
 
@@ -54,7 +57,7 @@ final class AddressBookDispatchTests: XCTestCase {
         XCTAssertEqual(encoded[1], ["RemoveAddressBookContact": ["contact_id": "c1"]])
     }
 
-    // @internal
+    /// @internal
     func testContactsUsageDescriptionExplainsSelectedContactWriteBack() throws {
         let url = try XCTUnwrap(Bundle.main.url(forResource: "Info", withExtension: "plist"))
         let properties = try NSDictionary(contentsOf: url, error: ())
