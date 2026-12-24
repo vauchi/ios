@@ -93,7 +93,7 @@ final class LocationHardwareBridgeTests: XCTestCase {
         XCTAssertEqual(encoded[1], ["RemoveAddressBookContact": ["contact_id": "c1"]])
     }
 
-    // @internal
+    /// @internal
     func test_address_book_envelope_ignores_unrelated_future_commands() throws {
         let hardware = RecordingHardware()
         let bridge = LocationHardwareBridge(hardware: hardware) { _ in }
