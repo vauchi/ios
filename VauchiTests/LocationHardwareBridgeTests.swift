@@ -92,6 +92,20 @@ final class LocationHardwareBridgeTests: XCTestCase {
         ])
         XCTAssertEqual(encoded[1], ["RemoveAddressBookContact": ["contact_id": "c1"]])
     }
+
+    // @internal
+    func test_address_book_envelope_ignores_unrelated_future_commands() throws {
+        let hardware = RecordingHardware()
+        let bridge = LocationHardwareBridge(hardware: hardware) { _ in }
+        let json =
+            #"{"commands":[{"FutureEffect":{"opaque":true}},"# +
+            #"{"UpsertAddressBookContact":{"contact_id":"c1","display_name":"Bob","fields":[]}}]}"#
+
+        let executed = try bridge.executeAddressBookCommands(from: Data(json.utf8))
+
+        XCTAssertEqual(executed, 1)
+        XCTAssertEqual(hardware.commands.count, 1)
+    }
 }
 
 private final class RecordingHardware: AppleHardwarePort {
