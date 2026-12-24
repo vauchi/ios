@@ -467,6 +467,7 @@ class AppViewModel: ObservableObject {
               !nativeCommands.isEmpty
         else { return }
         let filtered = try JSONSerialization.data(withJSONObject: root)
+        try locationHardwareBridge.executeAddressBookCommands(from: filtered)
         let envelope = try coreJSONDecoder.decode(
             NativeEffectEnvelope.self,
             from: filtered
@@ -520,6 +521,7 @@ class AppViewModel: ObservableObject {
                 NotificationService.shared.displayWakeupNotifications(envelope.notifications)
             }
             if !envelope.commands.isEmpty {
+                try locationHardwareBridge.executeAddressBookCommands(from: data)
                 scheduled = envelope.commands.contains { command in
                     if case .scheduleWakeup = command {
                         return true
