@@ -59,8 +59,7 @@ final class AddressBookDispatchTests: XCTestCase {
 
     /// @internal
     func testContactsUsageDescriptionExplainsSelectedContactWriteBack() throws {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "Info", withExtension: "plist"))
-        let properties = try NSDictionary(contentsOf: url, error: ())
+        let properties = try XCTUnwrap(Bundle(for: AppViewModel.self).infoDictionary)
 
         XCTAssertEqual(
             properties["NSContactsUsageDescription"] as? String,
