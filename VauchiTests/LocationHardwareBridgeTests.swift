@@ -61,6 +61,33 @@ final class LocationHardwareBridgeTests: XCTestCase {
             return XCTFail("a non-finite coordinate must not be dispatched to Core")
         }
     }
+
+    // @scenario: contacts_management :: An opted-in contact update reaches the phone address book
+    func test_address_book_envelope_executes_exact_commands_only() throws {
+        let hardware = RecordingHardware()
+        let bridge = LocationHardwareBridge(hardware: hardware) { _ in }
+        let json = #"{"commands":[{"LocationRequest":{"timeout_ms":5000}},{"UpsertAddressBookContact":{"contact_id":"c1","display_name":"Böb","fields":[{"field_type":"phone","label":"Mobile","value":"+41 79 000 00 01"}]}},{"RemoveAddressBookContact":{"contact_id":"c1"}}]}"#
+
+        let executed = try bridge.executeAddressBookCommands(from: Data(json.utf8))
+
+        XCTAssertEqual(executed, 2)
+        XCTAssertEqual(hardware.commands.count, 2)
+        let encoded = try hardware.commands.map {
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) as? NSDictionary
+        }
+        XCTAssertEqual(encoded[0], [
+            "UpsertAddressBookContact": [
+                "contact_id": "c1",
+                "display_name": "Böb",
+                "fields": [[
+                    "field_type": "phone",
+                    "label": "Mobile",
+                    "value": "+41 79 000 00 01",
+                ]],
+            ],
+        ])
+        XCTAssertEqual(encoded[1], ["RemoveAddressBookContact": ["contact_id": "c1"]])
+    }
 }
 
 private final class RecordingHardware: AppleHardwarePort {
