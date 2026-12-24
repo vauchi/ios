@@ -53,6 +53,17 @@ final class AddressBookDispatchTests: XCTestCase {
         ])
         XCTAssertEqual(encoded[1], ["RemoveAddressBookContact": ["contact_id": "c1"]])
     }
+
+    // @internal
+    func testContactsUsageDescriptionExplainsSelectedContactWriteBack() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "Info", withExtension: "plist"))
+        let properties = try NSDictionary(contentsOf: url, error: ())
+
+        XCTAssertEqual(
+            properties["NSContactsUsageDescription"] as? String,
+            "Vauchi adds only the contacts you select to your phone's address book and updates their shared details."
+        )
+    }
 }
 
 private final class AddressBookRecordingHardware: AppleHardwarePort {
