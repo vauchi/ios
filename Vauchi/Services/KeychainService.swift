@@ -105,14 +105,31 @@ class KeychainService: KeychainStoring {
 
     // MARK: - Keychain Operations
 
-    private func saveToKeychain(key: String, data: Data) throws {
-        let saveQuery: [String: Any] = [
+    /// Non-migrating accessibility class: keeps Core's database encryption key
+    /// and cohort notice rollback-guard anchor strictly on this device and out
+    /// of iCloud/Finder backups.
+    static let requiredAccessibility: CFString = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+
+    func makeSaveQuery(key: String, data: Data) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
+            kSecAttrAccessible as String: Self.requiredAccessibility,
+            kSecAttrSynchronizable as String: kCFBooleanFalse as Any,
         ]
+    }
+
+    func makeUpdateAttributes(data: Data) -> [String: Any] {
+        [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: Self.requiredAccessibility,
+        ]
+    }
+
+    private func saveToKeychain(key: String, data: Data) throws {
+        let saveQuery = makeSaveQuery(key: key, data: data)
 
         let updateQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -120,11 +137,9 @@ class KeychainService: KeychainStoring {
             kSecAttrAccount as String: key,
         ]
 
-        let updateAttributes: [String: Any] = [
-            kSecValueData as String: data,
-        ]
+        let updateAttributes = makeUpdateAttributes(data: data)
 
-        // Try to update first
+        // Try to update first (upgrades legacy WhenUnlocked items in place)
         var status = SecItemUpdate(updateQuery as CFDictionary, updateAttributes as CFDictionary)
 
         if status == errSecItemNotFound {
@@ -145,6 +160,7 @@ class KeychainService: KeychainStoring {
             kSecAttrService as String: service,
             kSecAttrAccount as String: key,
             kSecReturnData as String: true,
+            kSecReturnAttributes as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
         ]
 
@@ -161,11 +177,32 @@ class KeychainService: KeychainStoring {
             throw KeychainServiceError.unknown(status)
         }
 
-        guard let data = result as? Data else {
+        guard let item = result as? [String: Any],
+              let data = item[kSecValueData as String] as? Data
+        else {
             throw KeychainServiceError.invalidData
         }
 
+        // Transparently migrate legacy kSecAttrAccessibleWhenUnlocked items from
+        // earlier alpha builds to ThisDeviceOnly without losing state.
+        let currentAccessibility = item[kSecAttrAccessible as String] as? String
+        if currentAccessibility != (Self.requiredAccessibility as String) {
+            migrateAccessibilityToDeviceOnly(key: key)
+        }
+
         return data
+    }
+
+    private func migrateAccessibilityToDeviceOnly(key: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+        ]
+        let attributes: [String: Any] = [
+            kSecAttrAccessible as String: Self.requiredAccessibility,
+        ]
+        _ = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
     }
 
     private func deleteFromKeychain(key: String) throws {

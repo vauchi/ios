@@ -118,6 +118,68 @@ final class KeychainServiceTests: XCTestCase {
         try keychainService.delete(key: "storage_key")
     }
 
+    /// Scenario: Keychain queries enforce non-migrating ThisDeviceOnly accessibility
+    func testKeychainQueriesUseThisDeviceOnlyAndNonSynchronizable() {
+        let saveQuery = keychainService.makeSaveQuery(key: "storage_key", data: Data([0x01]))
+        XCTAssertEqual(
+            saveQuery[kSecAttrAccessible as String] as? String,
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String,
+            "Keychain items must use ThisDeviceOnly so DB keys and rollback anchors never back up to iCloud/Finder"
+        )
+        XCTAssertEqual(
+            saveQuery[kSecAttrSynchronizable as String] as? Bool,
+            false,
+            "Keychain items must explicitly disable iCloud Keychain synchronization"
+        )
+
+        let updateAttrs = keychainService.makeUpdateAttributes(data: Data([0x02]))
+        XCTAssertEqual(
+            updateAttrs[kSecAttrAccessible as String] as? String,
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String,
+            "Updating an existing Keychain item must upgrade its accessibility to ThisDeviceOnly"
+        )
+    }
+
+    /// Scenario: Loading a legacy WhenUnlocked Keychain item migrates it in place to ThisDeviceOnly
+    func testLoadMigratesLegacyWhenUnlockedItemToThisDeviceOnly() throws {
+        let legacyKey = "test_legacy_migration_key"
+        let legacyData = Data([0xAA, 0xBB, 0xCC, 0xDD])
+        defer { try? keychainService.delete(key: legacyKey) }
+
+        let seedQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.vauchi.ios",
+            kSecAttrAccount as String: legacyKey,
+            kSecValueData as String: legacyData,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
+        ]
+        SecItemDelete(seedQuery as CFDictionary)
+        let addStatus = SecItemAdd(seedQuery as CFDictionary, nil)
+        guard addStatus == errSecSuccess else {
+            throw XCTSkip("Keychain unavailable in this simulator environment (status: \(addStatus))")
+        }
+
+        let loaded = try keychainService.load(key: legacyKey)
+        XCTAssertEqual(loaded, legacyData, "Legacy item bytes must be preserved during migration")
+
+        let inspectQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.vauchi.ios",
+            kSecAttrAccount as String: legacyKey,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        var attrsResult: AnyObject?
+        let copyStatus = SecItemCopyMatching(inspectQuery as CFDictionary, &attrsResult)
+        XCTAssertEqual(copyStatus, errSecSuccess)
+        let attrs = attrsResult as? [String: Any]
+        XCTAssertEqual(
+            attrs?[kSecAttrAccessible as String] as? String,
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String,
+            "Legacy item must be migrated to ThisDeviceOnly on load"
+        )
+    }
+
     /// Scenario: Save and load identity backup
     func testSaveAndLoadIdentityBackup() throws {
         // Simulate encrypted identity backup
