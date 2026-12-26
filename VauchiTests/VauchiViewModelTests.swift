@@ -202,6 +202,9 @@ final class VauchiViewModelTests: XCTestCase {
         )
 
         let errorMessage = try XCTUnwrap(viewModel.errorMessage)
+        XCTAssertTrue(viewModel.canResetStorage)
+        XCTAssertFalse(errorMessage.isEmpty)
+        XCTAssertNotEqual(errorMessage, "storage_lock.unreadable_body")
         XCTAssertEqual(
             errorMessage,
             LocalizationService.shared.t("storage_lock.unreadable_body")
@@ -209,6 +212,22 @@ final class VauchiViewModelTests: XCTestCase {
         XCTAssertFalse(errorMessage.contains("Failed to initialize"))
         XCTAssertFalse(errorMessage.contains("storageError("))
         XCTAssertFalse(errorMessage.contains("/private/var/secret-db-path"))
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
+    func testNonStorageInitFailureDoesNotOfferDestructiveReset() throws {
+        let viewModel = VauchiViewModel(
+            dataDir: tempDir.path,
+            relayUrl: nil,
+            repositoryFactory: {
+                throw VauchiRepositoryError.networkError("offline")
+            }
+        )
+
+        let errorMessage = try XCTUnwrap(viewModel.errorMessage)
+        XCTAssertFalse(viewModel.canResetStorage)
+        XCTAssertNotEqual(errorMessage, "error.generic")
+        XCTAssertFalse(errorMessage.contains("networkError("))
         XCTAssertFalse(viewModel.isLoading)
     }
 
@@ -228,40 +247,44 @@ final class VauchiViewModelTests: XCTestCase {
         )
 
         XCTAssertNotNil(viewModel.errorMessage)
+        XCTAssertTrue(viewModel.canResetStorage)
         XCTAssertNil(viewModel.coreViewModel)
 
         viewModel.retryInitialization()
 
         XCTAssertEqual(attempts, 2)
         XCTAssertNil(viewModel.errorMessage)
+        XCTAssertFalse(viewModel.canResetStorage)
         XCTAssertEqual(viewModel.appState, .ready)
         XCTAssertNotNil(viewModel.coreViewModel)
     }
 
-    func testResetStorageAndRetryWipesDataAndReinitializes() {
-        var resetCalled = false
+    func testResetStorageAndRetryWipesDataAndReinitializes() throws {
         let dir = tempDir.path
+        let sentinel = tempDir.appendingPathComponent("corrupt.sqlite")
+        try Data("bad".utf8).write(to: sentinel)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sentinel.path))
+
         let viewModel = VauchiViewModel(
             dataDir: dir,
             relayUrl: nil,
             repositoryFactory: {
-                if !resetCalled {
+                if FileManager.default.fileExists(atPath: sentinel.path) {
                     throw VauchiRepositoryError.storageError("unreadable database")
                 }
                 return try VauchiRepository(dataDir: dir)
-            },
-            resetStorageHandler: {
-                resetCalled = true
             }
         )
 
         XCTAssertNotNil(viewModel.errorMessage)
+        XCTAssertTrue(viewModel.canResetStorage)
         XCTAssertNil(viewModel.coreViewModel)
 
         viewModel.resetStorageAndRetry()
 
-        XCTAssertTrue(resetCalled)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sentinel.path))
         XCTAssertNil(viewModel.errorMessage)
+        XCTAssertFalse(viewModel.canResetStorage)
         XCTAssertEqual(viewModel.appState, .ready)
         XCTAssertNotNil(viewModel.coreViewModel)
     }

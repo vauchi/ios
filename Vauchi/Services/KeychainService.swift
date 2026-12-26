@@ -85,8 +85,10 @@ class KeychainService: KeychainStoring {
     /// Removes all items stored for this app service (used on storage reset, vauchi/private#1018).
     func deleteAll() throws {
         if useFileStorage {
-            if let path = fileStoragePath, FileManager.default.fileExists(atPath: path.path) {
-                try FileManager.default.removeItem(at: path)
+            if let path = fileStoragePath {
+                if FileManager.default.fileExists(atPath: path.path) {
+                    try FileManager.default.removeItem(at: path)
+                }
                 try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
             }
         } else {
@@ -187,9 +189,10 @@ class KeychainService: KeychainStoring {
     }
 
     private func saveToFile(key: String, data: Data) throws {
-        guard let url = fileURL(for: key) else {
+        guard let dir = fileStoragePath, let url = fileURL(for: key) else {
             throw KeychainServiceError.unknown(-1)
         }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try data.write(to: url, options: .completeFileProtection)
     }
 

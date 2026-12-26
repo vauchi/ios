@@ -36,6 +36,7 @@ class VauchiViewModel: ObservableObject {
     @Published var isLoading = true
     @Published var hasIdentity = false
     @Published var errorMessage: String?
+    @Published var canResetStorage = false
 
     /// Network state
     @Published var isOnline = false
@@ -114,6 +115,7 @@ class VauchiViewModel: ObservableObject {
                 print("VauchiViewModel: protected data unavailable, waiting for unlock")
             #endif
             appState = .waitingForUnlock
+            isLoading = false
             subscribeToProtectedDataAvailable()
             return
         }
@@ -140,6 +142,7 @@ class VauchiViewModel: ObservableObject {
             }
             repository = repo
             errorMessage = nil
+            canResetStorage = false
             let coreVM = AppViewModel(appEngine: repo.appEngine)
             coreViewModel = coreVM
             coreVM.reportNetworkCost(NetworkMonitor.shared.cost)
@@ -156,9 +159,33 @@ class VauchiViewModel: ObservableObject {
             #if DEBUG
                 print("VauchiViewModel: repository initialization failed (\(type(of: error)))")
             #endif
-            errorMessage = LocalizationService.shared.t("storage_lock.unreadable_body")
+            let isStorageFailure = Self.isUnreadableStorageError(error)
+            canResetStorage = isStorageFailure
+            errorMessage = LocalizationService.shared.t(
+                isStorageFailure ? "storage_lock.unreadable_body" : "error.generic"
+            )
             isLoading = false
         }
+    }
+
+    private static func isUnreadableStorageError(_ error: Error) -> Bool {
+        if let repoError = error as? VauchiRepositoryError {
+            switch repoError {
+            case .storageError, .cryptoError:
+                return true
+            default:
+                return false
+            }
+        }
+        if let mobileError = error as? MobileError {
+            switch mobileError {
+            case .StorageError, .DecryptFailed:
+                return true
+            default:
+                return false
+            }
+        }
+        return false
     }
 
     private var protectedDataObserver: NSObjectProtocol?
@@ -171,6 +198,9 @@ class VauchiViewModel: ObservableObject {
         ) { [weak self] _ in
             self?.removeProtectedDataObserver()
             self?.initializeRepository()
+            if self?.repository != nil {
+                self?.loadState()
+            }
         }
     }
 
@@ -236,6 +266,7 @@ class VauchiViewModel: ObservableObject {
     /// Retries repository initialization after a startup failure (vauchi/private#1018).
     func retryInitialization() {
         errorMessage = nil
+        canResetStorage = false
         isLoading = true
         initializeRepository()
         if repository != nil {
@@ -249,6 +280,7 @@ class VauchiViewModel: ObservableObject {
         coreViewModel = nil
         hasIdentity = false
         errorMessage = nil
+        canResetStorage = false
         isLoading = true
 
         do {
@@ -268,6 +300,7 @@ class VauchiViewModel: ObservableObject {
             #if DEBUG
                 print("VauchiViewModel: storage reset failed (\(type(of: error)))")
             #endif
+            canResetStorage = true
             errorMessage = LocalizationService.shared.t("storage_lock.unreadable_body")
             isLoading = false
             return

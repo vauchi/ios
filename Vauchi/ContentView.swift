@@ -37,7 +37,9 @@ struct ContentView: View {
                     .font(.system(size: 50))
                     .foregroundColor(Color(uiColor: .systemRed))
                     .accessibilityHidden(true)
-                Text(localizationService.t("storage_lock.unreadable_title"))
+                Text(localizationService.t(
+                    viewModel.canResetStorage ? "storage_lock.unreadable_title" : "error.generic"
+                ))
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
@@ -48,10 +50,12 @@ struct ContentView: View {
                     viewModel.retryInitialization()
                 }
                 .buttonStyle(.borderedProminent)
-                Button(localizationService.t("storage_lock.start_over"), role: .destructive) {
-                    showResetConfirmation = true
+                if viewModel.canResetStorage {
+                    Button(localizationService.t("storage_lock.start_over"), role: .destructive) {
+                        showResetConfirmation = true
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.bordered)
             }
             .padding()
             .alert(
