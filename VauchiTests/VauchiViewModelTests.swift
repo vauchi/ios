@@ -189,4 +189,80 @@ final class VauchiViewModelTests: XCTestCase {
 
         XCTAssertEqual(viewModel.appState, before)
     }
+
+    // MARK: - Startup Storage Error Recovery (vauchi/private#1018)
+
+    func testInitFailureShowsLocalizedMessageWithoutDebugDescription() throws {
+        let viewModel = VauchiViewModel(
+            dataDir: tempDir.path,
+            relayUrl: nil,
+            repositoryFactory: {
+                throw VauchiRepositoryError.storageError("/private/var/secret-db-path")
+            }
+        )
+
+        let errorMessage = try XCTUnwrap(viewModel.errorMessage)
+        XCTAssertEqual(
+            errorMessage,
+            LocalizationService.shared.t("storage_lock.unreadable_body")
+        )
+        XCTAssertFalse(errorMessage.contains("Failed to initialize"))
+        XCTAssertFalse(errorMessage.contains("storageError("))
+        XCTAssertFalse(errorMessage.contains("/private/var/secret-db-path"))
+        XCTAssertFalse(viewModel.isLoading)
+    }
+
+    func testRetryInitializationRecoversWhenRepositoryOpens() {
+        var attempts = 0
+        let dir = tempDir.path
+        let viewModel = VauchiViewModel(
+            dataDir: dir,
+            relayUrl: nil,
+            repositoryFactory: {
+                attempts += 1
+                if attempts == 1 {
+                    throw VauchiRepositoryError.storageError("transient failure")
+                }
+                return try VauchiRepository(dataDir: dir)
+            }
+        )
+
+        XCTAssertNotNil(viewModel.errorMessage)
+        XCTAssertNil(viewModel.coreViewModel)
+
+        viewModel.retryInitialization()
+
+        XCTAssertEqual(attempts, 2)
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.appState, .ready)
+        XCTAssertNotNil(viewModel.coreViewModel)
+    }
+
+    func testResetStorageAndRetryWipesDataAndReinitializes() {
+        var resetCalled = false
+        let dir = tempDir.path
+        let viewModel = VauchiViewModel(
+            dataDir: dir,
+            relayUrl: nil,
+            repositoryFactory: {
+                if !resetCalled {
+                    throw VauchiRepositoryError.storageError("unreadable database")
+                }
+                return try VauchiRepository(dataDir: dir)
+            },
+            resetStorageHandler: {
+                resetCalled = true
+            }
+        )
+
+        XCTAssertNotNil(viewModel.errorMessage)
+        XCTAssertNil(viewModel.coreViewModel)
+
+        viewModel.resetStorageAndRetry()
+
+        XCTAssertTrue(resetCalled)
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertEqual(viewModel.appState, .ready)
+        XCTAssertNotNil(viewModel.coreViewModel)
+    }
 }

@@ -82,6 +82,25 @@ class KeychainService: KeychainStoring {
         }
     }
 
+    /// Removes all items stored for this app service (used on storage reset, vauchi/private#1018).
+    func deleteAll() throws {
+        if useFileStorage {
+            if let path = fileStoragePath, FileManager.default.fileExists(atPath: path.path) {
+                try FileManager.default.removeItem(at: path)
+                try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
+            }
+        } else {
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: service,
+            ]
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw KeychainServiceError.unknown(status)
+            }
+        }
+    }
+
     // MARK: - Keychain Operations
 
     private func saveToKeychain(key: String, data: Data) throws {

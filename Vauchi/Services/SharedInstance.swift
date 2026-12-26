@@ -20,4 +20,10 @@ final class SharedInstance<T: AnyObject> {
         instance = made
         return made
     }
+
+    func reset() {
+        lock.lock()
+        defer { lock.unlock() }
+        instance = nil
+    }
 }

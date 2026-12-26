@@ -78,6 +78,8 @@ class VauchiViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private let dataDirOverride: String?
     private let relayUrlOverride: String?
+    private let repositoryFactory: (() throws -> VauchiRepository)?
+    private let resetStorageHandler: (() throws -> Void)?
 
     // MARK: - Initialization
 
@@ -91,9 +93,16 @@ class VauchiViewModel: ObservableObject {
     /// Test-friendly initializer. `dataDir` lets each test isolate its
     /// own storage; `relayUrl` lets tests point at a local dev relay.
     /// Pass `nil` for either to fall back to production defaults.
-    init(dataDir: String?, relayUrl: String?) {
+    init(
+        dataDir: String?,
+        relayUrl: String?,
+        repositoryFactory: (() throws -> VauchiRepository)? = nil,
+        resetStorageHandler: (() throws -> Void)? = nil
+    ) {
         dataDirOverride = dataDir
         relayUrlOverride = relayUrl
+        self.repositoryFactory = repositoryFactory
+        self.resetStorageHandler = resetStorageHandler
         initializeRepository()
         setupNetworkMonitoring()
     }
@@ -121,10 +130,16 @@ class VauchiViewModel: ObservableObject {
             }
             // One repository for the app and background sync; an overridden
             // data directory or relay (tests, debug) gets its own.
-            let repo = dataDirOverride == nil && relayUrlOverride == nil
-                ? try VauchiRepository.shared.get(orMake: makeRepository)
-                : try makeRepository()
+            let repo: VauchiRepository
+            if let repositoryFactory {
+                repo = try repositoryFactory()
+            } else if dataDirOverride == nil, relayUrlOverride == nil {
+                repo = try VauchiRepository.shared.get(orMake: makeRepository)
+            } else {
+                repo = try makeRepository()
+            }
             repository = repo
+            errorMessage = nil
             let coreVM = AppViewModel(appEngine: repo.appEngine)
             coreViewModel = coreVM
             coreVM.reportNetworkCost(NetworkMonitor.shared.cost)
@@ -138,11 +153,11 @@ class VauchiViewModel: ObservableObject {
                 print("VauchiViewModel: repository initialized successfully")
             #endif
         } catch {
-            let msg = "Failed to initialize: \(error.localizedDescription) (\(String(describing: error)))"
             #if DEBUG
-                print("VauchiViewModel: \(msg)")
+                print("VauchiViewModel: repository initialization failed (\(type(of: error)))")
             #endif
-            errorMessage = msg
+            errorMessage = LocalizationService.shared.t("storage_lock.unreadable_body")
+            isLoading = false
         }
     }
 
@@ -215,6 +230,52 @@ class VauchiViewModel: ObservableObject {
         Task {
             hasIdentity = repository?.hasIdentity() ?? false
             isLoading = false
+        }
+    }
+
+    /// Retries repository initialization after a startup failure (vauchi/private#1018).
+    func retryInitialization() {
+        errorMessage = nil
+        isLoading = true
+        initializeRepository()
+        if repository != nil {
+            loadState()
+        }
+    }
+
+    /// Deletes unreadable local storage and re-initializes from scratch (vauchi/private#1018).
+    func resetStorageAndRetry() {
+        repository = nil
+        coreViewModel = nil
+        hasIdentity = false
+        errorMessage = nil
+        isLoading = true
+
+        do {
+            if let resetStorageHandler {
+                try resetStorageHandler()
+            } else {
+                let dir = dataDirOverride ?? VauchiRepository.defaultDataDir()
+                if FileManager.default.fileExists(atPath: dir) {
+                    try FileManager.default.removeItem(atPath: dir)
+                }
+                if dataDirOverride == nil {
+                    try KeychainService.shared.deleteAll()
+                    VauchiRepository.shared.reset()
+                }
+            }
+        } catch {
+            #if DEBUG
+                print("VauchiViewModel: storage reset failed (\(type(of: error)))")
+            #endif
+            errorMessage = LocalizationService.shared.t("storage_lock.unreadable_body")
+            isLoading = false
+            return
+        }
+
+        initializeRepository()
+        if repository != nil {
+            loadState()
         }
     }
 
