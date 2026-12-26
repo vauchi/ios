@@ -1,0 +1,13 @@
+{
+  "product_version": "0.1.0-alpha.1",
+  "bom": {
+    "core": "0.113.0",
+    "contract": "0.105.0",
+    "displays": {
+      "apple-display": "0.1.0"
+    },
+    "hardware": {
+      "apple-hw": "0.2.0"
+    }
+  }
+}
