@@ -293,6 +293,10 @@ workflow:
 # automatically create a v{version} tag to trigger the release pipeline.
 auto-tag:version:
   stage: auto-tag
+  # vci07-ok: #807 S1 environment declaration before release-tier runner rollout
+  environment:
+    name: bot-push
+    action: prepare
   image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/alpine:3.21
   tags: [docker]
   resource_group: auto-tag
@@ -358,6 +362,10 @@ auto-tag:version:
 # Automatically bump vauchi-platform-swift dependency and create MR
 update:bindings-version:
   stage: update
+  # vci07-ok: #807 S1 environment declaration before release-tier runner rollout
+  environment:
+    name: bot-push
+    action: prepare
   # Runs only when Core releases, pushing a bump branch with a bot
   # token, so no MR can rehearse it: it stays on the host (private#309).
   tags:
@@ -1110,6 +1118,10 @@ build:debug:
 build:release:
   extends: [.macos-host-job, .spm-cache, .timeout-extended]
   stage: build
+  # vci07-ok: #807 S1 environment declaration before release-tier runner rollout
+  environment:
+    name: ios-release
+    action: prepare
   variables:
     # Same fix build:debug uses: emit a path: binaryTarget against the
     # file:// xcframework mirror (ci-spm-provision.sh) instead of the url:
@@ -1913,6 +1925,10 @@ security:dependencies:
 deploy:testflight:
   extends: [.macos-host-job, .timeout-extended]
   stage: deploy
+  # vci07-ok: #807 S1 environment declaration before release-tier runner rollout
+  environment:
+    name: ios-release
+    action: start
   interruptible: false
   needs:
     - job: build:release
