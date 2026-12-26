@@ -40,9 +40,9 @@ struct ContentView: View {
                 Text(localizationService.t(
                     viewModel.canResetStorage ? "storage_lock.unreadable_title" : "error.generic"
                 ))
-                    .font(.title.bold())
-                    .multilineTextAlignment(.center)
-                    .accessibilityAddTraits(.isHeader)
+                .font(.title.bold())
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
                 Text(error)
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)

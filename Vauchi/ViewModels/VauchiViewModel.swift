@@ -132,13 +132,12 @@ class VauchiViewModel: ObservableObject {
             }
             // One repository for the app and background sync; an overridden
             // data directory or relay (tests, debug) gets its own.
-            let repo: VauchiRepository
-            if let repositoryFactory {
-                repo = try repositoryFactory()
+            let repo: VauchiRepository = if let repositoryFactory {
+                try repositoryFactory()
             } else if dataDirOverride == nil, relayUrlOverride == nil {
-                repo = try VauchiRepository.shared.get(orMake: makeRepository)
+                try VauchiRepository.shared.get(orMake: makeRepository)
             } else {
-                repo = try makeRepository()
+                try makeRepository()
             }
             repository = repo
             errorMessage = nil
