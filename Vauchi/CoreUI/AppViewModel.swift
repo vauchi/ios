@@ -478,10 +478,6 @@ class AppViewModel: ObservableObject {
         )
     }
 
-    func invalidateAll() {
-        dispatchPresentation(.presentationInvalidated)
-    }
-
     // MARK: - Wakeup (ADR-044 Am2a)
 
     /// Called when a core-scheduled wakeup fires. Dispatches the returned

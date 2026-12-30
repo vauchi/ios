@@ -174,21 +174,6 @@ class VauchiRepository {
             throw VauchiRepositoryError.from(error)
         }
     }
-
-    // MARK: - Passcode (C6)
-
-    /// Authenticate with password/PIN — returns "normal" or "duress", throws on invalid
-    func authenticate(password: String) throws -> String {
-        do {
-            let mode = try appEngine.authenticate(password: password)
-            switch mode {
-            case .normal: return "normal"
-            case .duress: return "duress"
-            }
-        } catch let error as MobileError {
-            throw VauchiRepositoryError.from(error)
-        }
-    }
 }
 
 // MARK: - Platform Keychain Bridge

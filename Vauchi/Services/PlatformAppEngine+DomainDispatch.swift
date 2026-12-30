@@ -26,16 +26,4 @@ extension PlatformAppEngine {
         }
         return outcome
     }
-
-    // MARK: - Passcode (C6)
-
-    func authenticate(password: String) throws -> MobileAuthMode {
-        let result = try dispatchDomainCommand(command: .authenticate(password: password))
-        guard case let .authMode(mode) = result else {
-            throw MobileError.Other(
-                detail: "Authenticate: unexpected result variant"
-            )
-        }
-        return mode
-    }
 }
