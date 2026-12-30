@@ -112,11 +112,14 @@ mirror_tag_sha() {
 
 # Cache-hit requires the full chain: stamp present, stamp's recorded
 # SHA == the tag's current SHA (a mismatch means the tag moved under
-# us — orphan), binary present. Each failure mode logs its own name
-# so recurrences are attributable from the job log alone.
+# us — orphan), tree/packfile readable, binary present. Each failure
+# mode logs its own name so recurrences are attributable from the job
+# log alone.
 if [ -f "$MIRROR_READY" ] \
   && [ "$(cat "$MIRROR_READY")" = "$(mirror_tag_sha)" ] \
-  && git -C "$MIRROR" cat-file -e "v$V:$BIN_PATH" 2>/dev/null; then
+  && git -C "$MIRROR" cat-file -p "v$V^{tree}" >/dev/null 2>&1 \
+  && git -C "$MIRROR" cat-file -e "v$V:$BIN_PATH" 2>/dev/null \
+  && git -C "$MIRROR" fsck --no-progress --connectivity-only >/dev/null 2>&1; then
   echo "  Mirror cache hit at $MIRROR (sha $(cat "$MIRROR_READY"))"
 else
   if [ ! -d "$MIRROR" ]; then
@@ -127,6 +130,10 @@ else
     echo "  Mirror TORN (no ready stamp — interrupted build) — rebuilding"
   elif [ "$(cat "$MIRROR_READY")" != "$(mirror_tag_sha)" ]; then
     echo "  Mirror ORPHANED/MOVED (tag sha '$(mirror_tag_sha)' != stamp '$(cat "$MIRROR_READY")') — rebuilding"
+  elif ! git -C "$MIRROR" cat-file -p "v$V^{tree}" >/dev/null 2>&1; then
+    echo "  Mirror CORRUPT (tag tree unreadable / packfile mismatch) — rebuilding"
+  elif ! git -C "$MIRROR" fsck --no-progress --connectivity-only >/dev/null 2>&1; then
+    echo "  Mirror CORRUPT (git fsck failed) — rebuilding"
   else
     echo "  Mirror TORN (xcframework binary missing) — rebuilding"
   fi
