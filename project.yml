@@ -26,7 +26,7 @@ packages:
     exactVersion: "0.1.0"
   VauchiPlatform:
     url: https://gitlab.com/vauchi/vauchi-platform-swift.git
-    version: "0.113.0"
+    version: "0.114.1"
     # The version line must stay immediately below the URL line because
     # scripts/ci-spm-provision.sh extracts it with sed from the next line.
   SnapshotTesting:
